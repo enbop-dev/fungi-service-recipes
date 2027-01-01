@@ -49,6 +49,16 @@
       "stability": "experimental"
     },
     {
+      "id": "static-site",
+      "name": "Static Site",
+      "description": "Serve static files from the public subdirectory of the Fungi workspace. Requires a locally installed WASIp2 component.",
+      "runtime": "wasmtime",
+      "manifestPath": "recipes/static-site/static-site.fungi.md",
+      "manifestAsset": "static-site.fungi.md",
+      "tags": ["web", "http", "wasi", "wasmtime"],
+      "stability": "experimental"
+    },
+    {
       "id": "webdav",
       "name": "WebDAV",
       "description": "A WebDAV server served as a Wasmtime-compatible WASI component.",
