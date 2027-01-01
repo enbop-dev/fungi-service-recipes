@@ -14,6 +14,10 @@ Tagged releases publish static assets that can be fetched over HTTP:
 - `index.json`: recipe metadata and manifest paths.
 - `<recipe-id>.fungi.md`: a directly fetchable service file with YAML front matter and Markdown notes.
 - `SHA256SUMS`: checksums for the published assets.
+- `LICENSE`: the MIT license governing this recipe collection.
+
+Separately distributed components have their own licenses. See the component
+source projects linked in the recipes.
 
 The source layout intentionally mirrors the release layout:
 
