@@ -34,7 +34,7 @@ index.json
 - `sftp-wasi`: SFTP, modern SCP, and SSHFS access to `$fungi.workspace`, with a service-owned persistent host key.
 - `socks5-wasip2`: an unauthenticated SOCKS5 TCP proxy through the Wasmtime runtime.
 - `ssh-tunnel`: an existing SSH daemon exposed as a TCP tunnel service.
-- [`static-site`](recipes/static-site/static-site.fungi.md): serve a static site from `$fungi.workspace/public` using a locally built WASIp2 component.
+- [`static-site`](recipes/static-site/static-site.fungi.md): serve a static site from `$fungi.workspace/public` using [Static Site WASI](https://github.com/enbop/static-site-wasi).
 - `webdav`: WebDAV through the Wasmtime runtime.
 
 Recipes support managed WASI applications and existing host TCP services.

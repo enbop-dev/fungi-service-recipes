@@ -51,10 +51,11 @@
     {
       "id": "static-site",
       "name": "Static Site",
-      "description": "Serve static files from the public subdirectory of the Fungi workspace. Requires a locally installed WASIp2 component.",
+      "description": "Serve static files from the public subdirectory of the Fungi workspace.",
       "runtime": "wasmtime",
       "manifestPath": "recipes/static-site/static-site.fungi.md",
       "manifestAsset": "static-site.fungi.md",
+      "homepage": "https://github.com/enbop/static-site-wasi",
       "tags": ["web", "http", "wasi", "wasmtime"],
       "stability": "experimental"
     },
