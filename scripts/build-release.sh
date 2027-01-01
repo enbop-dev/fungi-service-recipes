@@ -74,10 +74,11 @@ while IFS=$'\t' read -r id manifest_path manifest_asset; do
 done < <(jq -r '.recipes[] | [.id, .manifestPath, .manifestAsset] | @tsv' index.json)
 
 cp index.json "$DIST_DIR/index.json"
+cp LICENSE "$DIST_DIR/LICENSE"
 
 (
   cd "$DIST_DIR"
-  sha256sum index.json *.fungi.md > SHA256SUMS
+  sha256sum LICENSE index.json *.fungi.md > SHA256SUMS
 )
 
 cat > "$DIST_DIR/RELEASE_NOTES.md" <<EOF
@@ -88,6 +89,10 @@ Static assets:
 - index.json
 - <recipe-id>.fungi.md
 - SHA256SUMS
+- LICENSE
+
+The MIT license covers the recipe catalog, not the separately distributed
+components referenced by recipes.
 
 This is an experimental recipe collection, not a curated service hub or security-reviewed registry.
 EOF

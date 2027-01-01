@@ -29,6 +29,7 @@ jobs:
             dist/index.json
             dist/*.fungi.md
             dist/SHA256SUMS
+            dist/LICENSE
             dist/RELEASE_NOTES.md
 
       - name: Publish GitHub Release
@@ -40,3 +41,4 @@ jobs:
             dist/index.json
             dist/*.fungi.md
             dist/SHA256SUMS
+            dist/LICENSE
