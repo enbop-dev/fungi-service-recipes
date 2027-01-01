@@ -1,0 +1,15 @@
+[package]
+name = "static-site"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+httpdate = "1.0.3"
+httparse = "1.10.1"
+wasip2 = "=2.0.2"
+
+[profile.release]
+strip = true
+lto = true
+panic = "abort"
