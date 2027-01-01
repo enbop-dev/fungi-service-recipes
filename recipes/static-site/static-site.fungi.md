@@ -61,6 +61,10 @@ per host. Reapply after replacing the component. Site files are read on demand.
 
 ## Scope and limits
 
+Paths such as `/game/` and `/robot/` on the same scheme, host and port share
+a browser origin and `localStorage`. Keep mutually untrusted sites on separate
+origins.
+
 - GET and HEAD only. A trailing slash selects `index.html`. No listings,
   uploads, range requests or persistent connections. Weak ETags use file size
   and modification time when available. Preserve distinct timestamps on edits.

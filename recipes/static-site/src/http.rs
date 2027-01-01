@@ -142,33 +142,37 @@ pub fn error(status: &str) -> Response {
 }
 
 fn parse(buf: &[u8]) -> Option<(&str, &str, Option<&str>)> {
-    let mut lines = std::str::from_utf8(buf)
-        .ok()?
-        .strip_suffix("\r\n\r\n")?
-        .split("\r\n");
-    let mut fields = lines.next()?.split(' ');
-    let method = fields.next()?;
-    let url = fields.next()?;
-    let version = fields.next()?;
-    if !matches!(version, "HTTP/1.0" | "HTTP/1.1")
-        || fields.next().is_some()
-        || !method.bytes().all(|v| v.is_ascii_uppercase())
-        || method.is_empty()
-    {
+    // httparse accepts bare LF and leading blank lines. Require strict CRLF
+    // framing and size the borrowed header slots from this bounded request.
+    if buf.len() > LIMIT || !buf.first()?.is_ascii_uppercase() {
+        return None;
+    }
+    let mut lines = 0usize;
+    for line in buf.split_inclusive(|&b| b == b'\n') {
+        if !line.ends_with(b"\r\n") {
+            return None;
+        }
+        lines += 1;
+    }
+    let mut headers = vec![httparse::EMPTY_HEADER; lines.saturating_sub(2)];
+    let mut req = httparse::Request::new(&mut headers);
+    if req.parse(buf).ok()? != httparse::Status::Complete(buf.len()) {
+        return None;
+    }
+    let method = req.method?;
+    let url = req.path?;
+    if !method.bytes().all(|v| v.is_ascii_uppercase()) {
         return None;
     }
     let mut host = false;
     let mut cl = false;
     let mut condition = None;
-    for line in lines {
-        let (name, value) = line.split_once(':')?;
-        if name.is_empty()
-            || !name.bytes().all(|v| v.is_ascii_alphanumeric() || v == b'-')
-            || value.bytes().any(|v| v.is_ascii_control() && v != 9)
-        {
+    for header in req.headers {
+        let name = header.name;
+        if !name.bytes().all(|v| v.is_ascii_alphanumeric() || v == b'-') {
             return None;
         }
-        let v = value.trim();
+        let v = std::str::from_utf8(header.value).ok()?;
         match name.to_ascii_lowercase().as_str() {
             "host" => {
                 let (addr, port_ok) = v.split_once(':').map_or((v, true), |(a, p)| {
@@ -304,6 +308,53 @@ mod tests {
         assert!(!matches_etag(Some(r#"W/W/"abc""#), tag));
         assert!(!matches_etag(None, tag));
         assert!(!matches_etag(Some(r#""old""#), tag));
+    }
+
+    #[test]
+    fn framing_and_authority() {
+        for input in [
+            "\r\nGET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            "GET / HTTP/1.1\nHost: localhost\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost: localhost\nX: y\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost: localhost\r\n X: y\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost : localhost\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost: localhost\u{a0}\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost: localhost:65536\r\n\r\n",
+            "GET / HTTP/1.1\r\nHost: localhost\r\n\r\nX",
+            "GET / HTTP/1.1\r\nHost: localhost\r\n\r\nGET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        ] {
+            assert!(parse(input.as_bytes()).is_none(), "{input:?}");
+        }
+        for fields in [
+            "Content-Length: \u{a0}0",
+            "hOsT: localhost",
+            "Content-Length: 00",
+            "If-None-Match: *\r\nIf-None-Match: *",
+            "Content-Length: 0\r\ncOntEnt-length: 0",
+            "Content-Length: 0, 0",
+            "Content-Length: 0\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: identity\r\nContent-Length: 0",
+            "Transfer_Encoding: chunked",
+            "X: bad\0value",
+        ] {
+            let input = format!("GET / HTTP/1.1\r\nHost: localhost\r\n{fields}\r\n\r\n");
+            assert!(parse(input.as_bytes()).is_none(), "{fields:?}");
+        }
+        assert!(parse(b"GET / HTTP/1.1\r\nHost: localhost\r\nX: \xff\r\n\r\n").is_none());
+    }
+
+    #[test]
+    fn header_budget() {
+        let many = format!(
+            "GET / HTTP/1.1\r\nHost: localhost\r\n{}\r\n",
+            "X:\r\n".repeat(200)
+        );
+        assert!(parse(many.as_bytes()).is_some());
+        let prefix = "GET / HTTP/1.0\r\nHost:\tLOCALHOST:18474 \r\nContent-Length: 0\r\nX: ";
+        let mut input = format!("{prefix}{}\r\n\r\n", "a".repeat(LIMIT - prefix.len() - 4));
+        assert!(parse(input.as_bytes()).is_some());
+        input.insert(prefix.len(), 'a');
+        assert!(parse(input.as_bytes()).is_none());
     }
 
     #[test]
